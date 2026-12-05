@@ -1,0 +1,10 @@
+node_modules
+generated
+.git
+.env
+.env.test
+.vscode
+.claude
+.agents
+.windsurf
+npm-debug.log

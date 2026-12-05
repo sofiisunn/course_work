@@ -13,7 +13,7 @@ let product;
 
 const databaseName = new URL(process.env.DATABASE_URL).pathname.slice(1);
 
-async function clearTestDatabase() {
+async function clearTestDatabase(){
     await prisma.$executeRaw`
         TRUNCATE TABLE
             review,
@@ -21,7 +21,7 @@ async function clearTestDatabase() {
             order_item,
             orders,
             product,
-            customer,
+            customer, 
             brand,
             supplier,
             category
@@ -236,6 +236,45 @@ test("should prevent overselling when orders are created simultaneously", async 
 
     assert.equal(orderCount, 1);
     assert.equal(updatedProduct.product_stock_quantity, 3);
+});
+
+test("should rollback order and restore stock when inserting order items fails", async () => {
+    await prisma.$executeRawUnsafe(`
+        ALTER TABLE order_item
+        ADD CONSTRAINT test_reject_order_item_quantity
+        CHECK (order_item_quantity < 3)
+    `);
+
+    try {
+        await assert.rejects(
+            createOrder({
+                customer_id: customer.customer_id,
+                orders_delivery_address: "Kyiv",
+                items: [
+                    {
+                        product_id: product.product_id,
+                        quantity: 3
+                    }
+                ]
+            })
+        );
+
+        const orders = await prisma.orders.findMany();
+
+        const updatedProduct = await prisma.product.findUnique({
+            where: {
+                product_id: product.product_id
+            }
+        });
+
+        assert.equal(orders.length, 0);
+        assert.equal(updatedProduct.product_stock_quantity, 10);
+    } finally {
+        await prisma.$executeRawUnsafe(`
+            ALTER TABLE order_item
+            DROP CONSTRAINT IF EXISTS test_reject_order_item_quantity
+        `);
+    }
 });
 
 afterEach(clearTestDatabase);
