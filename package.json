@@ -6,7 +6,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --env-file=.env.test --test --test-concurrency=1",
-    "db:check": "tsx src/check_connection.js"
+    "db:check": "tsx src/check_connection.js",
+    "test:coverage": "c8 --reporter=text --reporter=html npm test"
   },
   "repository": {
     "type": "git",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "c8": "^12.0.0",
     "tsx": "^4.23.15"
   }
 }
