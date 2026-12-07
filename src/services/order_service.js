@@ -1,19 +1,66 @@
-import { prisma } from "../db.js";
+import {createOrderInDatabase, getOrderStatus, updateOrderStatusInDatabase, deleteCancelledOrderInDatabase} from "../repositories/order_repository.js";
 const MAX_QUANTITY = 2147483647;
 
-export async function createOrder(orderData) {
+// можливі статуси замовлення
+const ORDER_STATUSES = new Set([
+    "New",
+    "In_Progress",
+    "Shipped",
+    "Delivered",
+    "Cancelled"
+]);
 
+// дозволені переходи між статусами
+const ALLOWED_TRANSITIONS = new Map([
+    ["New", new Set(["In_Progress", "Cancelled"])],
+    ["In_Progress", new Set(["Shipped", "Cancelled"])],
+    ["Shipped", new Set(["Delivered"])],
+    ["Delivered", new Set()],
+    ["Cancelled", new Set()]
+]);
+
+// перевірка даних для оновлення статусу
+async function validateStatusUpdate(orders_id, newStatus) {
+    if (!Number.isInteger(orders_id) || orders_id <= 0) {
+        throw new Error("orders_id is required and must be a positive integer");
+    }
+
+    if (!ORDER_STATUSES.has(newStatus)) {
+        throw new Error("Invalid order status");
+    }
+
+    const order = await getOrderStatus(orders_id);
+
+    if (!order) {
+        throw new Error("Order not found");
+    }
+
+    const allowedStatuses = ALLOWED_TRANSITIONS.get(order.orders_status);
+
+    if (!allowedStatuses || !allowedStatuses.has(newStatus)) {
+        throw new Error("Invalid status transition");
+    }
+
+    return order;
+}
+
+// створення замовлення
+export async function createOrder(orderData) {
     // перевірка вхідних даних
     if (!orderData || typeof orderData !== "object" || Array.isArray(orderData)) {
         throw new Error("orderData is required and must be an object");
     }
+
     const { customer_id, orders_delivery_address, items } = orderData;
+
     if (!Number.isInteger(customer_id) || customer_id <= 0) {
         throw new Error("customer_id is required and must be a positive integer");
     }
+
     if (!orders_delivery_address || typeof orders_delivery_address !== "string" || orders_delivery_address.trim() === "") {
         throw new Error("orders_delivery_address is required and must be a non-empty string");
     }
+
     if (!Array.isArray(items) || items.length === 0) {
         throw new Error("items is required and must be a non-empty array");
     }
@@ -23,21 +70,23 @@ export async function createOrder(orderData) {
         if (!item || typeof item !== "object" || Array.isArray(item)) {
             throw new Error("Each item is required and must be an object");
         }
+
         if (!Number.isInteger(item.product_id) || item.product_id <= 0) {
             throw new Error("Each item's product_id is required and must be a positive integer");
         }
+
         if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
             throw new Error("Each item's quantity is required and must be a positive integer");
         }
     }
 
-    // об'єднання оданакових товарів
+    // об'єднання однакових товарів
     const itemsMap = new Map();
+
     for (const item of items) {
         if (itemsMap.has(item.product_id)) {
             itemsMap.set(item.product_id, itemsMap.get(item.product_id) + item.quantity);
-        }
-        else {
+        } else {
             itemsMap.set(item.product_id, item.quantity);
         }
     }
@@ -49,107 +98,30 @@ export async function createOrder(orderData) {
         }
     }
 
-
-    // транзакція створення замовлення
-    return prisma.$transaction(async (tx) => {
-
-        // перевірка клієнта
-        const customer = await tx.customer.findUnique({
-            where: {
-                customer_id: customer_id,
-                customer_deleted_at: null
-            }
-        });
-        if (!customer) {
-            throw new Error("Customer not found or deactivated");
-        }
-
-        // перевірка товарів і їх кількості
-        const productIds = [...itemsMap.keys()];
-        const products = await tx.product.findMany({
-            where: {
-                product_id: {
-                    in: productIds
-                }
-            },
-            select: {
-                product_id: true,
-                product_price: true,
-                product_stock_quantity: true
-            }
-        });
-        if (products.length !== productIds.length) {
-            throw new Error("One or more products not found");
-        }   
-
-        // перевірка товару на складі
-        for (const product of products) {
-            const orderedQuantity = itemsMap.get(product.product_id);
-            if (orderedQuantity > product.product_stock_quantity) {
-                throw new Error("Not enough stock for product with ID " + product.product_id);
-            }
-        }
-
-        // створення позицій замовлення
-        const order_items = products.map(product => ({
-            product_id: product.product_id,
-            order_item_quantity: itemsMap.get(product.product_id),
-            order_item_price: product.product_price
-        }));
-
-        // створення замовлення
-        const order = await tx.orders.create({
-        data: {
-            customer_id: customer_id,
-            orders_delivery_address: orders_delivery_address
-            }
-        });
-
-        // оновлення залишків
-        for (const [product_id, orderedQuantity] of itemsMap) {
-            const stockUpdate = await tx.product.updateMany({
-                where: {
-                    product_id: product_id,
-                    product_stock_quantity: {
-                    gte: orderedQuantity
-                    }
-                },
-                data: {
-                    product_stock_quantity: {
-                        decrement: orderedQuantity
-                    }
-                }
-            });
-            if (stockUpdate.count !== 1) {
-                throw new Error("Not enough stock for product with ID " + product_id);
-            }
-        }
-
-        // створення позицій замовлення
-        await tx.order_item.createMany({
-            data: order_items.map(item => ({
-                orders_id: order.orders_id,
-                product_id: item.product_id,
-                order_item_quantity: item.order_item_quantity,
-                order_item_price: item.order_item_price
-            }))
-        });
-
-        // повернення створеного замовлення з позиціями
-        const createdOrder = await tx.orders.findUnique({
-            where: {
-                orders_id: order.orders_id
-            },
-            include: {
-                customer: true,
-                order_item: {
-                    include: {
-                        product: true
-                    }
-                }
-            }
-        });
-        return createdOrder;
-    });
+    // створення замовлення в базі даних
+    return createOrderInDatabase(
+        customer_id,
+        orders_delivery_address,
+        itemsMap
+    );
 }
 
+// оновлення статусу замовлення
+export async function updateOrderStatus(orders_id, newStatus) {
+    const order = await validateStatusUpdate(orders_id, newStatus);
+
+    return updateOrderStatusInDatabase(
+        orders_id,
+        order.orders_status,
+        newStatus
+    );
+}
+
+// видалення скасованого замовлення
+export async function deleteCancelledOrder(orders_id) {
+    if (!Number.isInteger(orders_id) || orders_id <= 0) {
+        throw new Error("orders_id is required and must be a positive integer");
+    }
+
+    return deleteCancelledOrderInDatabase(orders_id);
+}
