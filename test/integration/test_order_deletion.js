@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 
 import { prisma } from "../../src/db.js";
 import { createOrder } from "../../src/services/order_service.js";
-import { updateOrderStatus } from "../../src/services/order_update_service.js";
-import { deleteCancelledOrder } from "../../src/services/order_delete_service.js";
+import {updateOrderStatus, deleteCancelledOrder} from "../../src/services/order_service.js";
 
 assert.ok(process.env.DATABASE_URL, "DATABASE_URL is required");
 
