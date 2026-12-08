@@ -2,7 +2,7 @@ import { prisma } from "../db.js";
 
 // запит для отримання товарів за продажами
 export async function getTopProductsByRevenueFromDatabase(limit) {
-    return prisma.$queryRaw`
+    const products = await prisma.$queryRaw`
         WITH product_sales AS (
             SELECT 
                 p.product_id, 
@@ -29,4 +29,11 @@ export async function getTopProductsByRevenueFromDatabase(limit) {
         ORDER BY total_revenue DESC, product_id
         LIMIT ${limit}
     `;
+    return products.map(product => ({
+        ...product,
+        product_id: Number(product.product_id),
+        total_orders: Number(product.total_orders),
+        total_quantity_sold: Number(product.total_quantity_sold),
+        product_rank: Number(product.product_rank)
+    }));
 }
