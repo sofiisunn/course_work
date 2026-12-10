@@ -34,15 +34,26 @@ INSERT INTO product (
     product_volume_value,
     product_volume_unit,
     product_application_method,
+    product_care_type,
     product_stock_quantity
 )
 VALUES
-    (1, 'Lipgloss', 450.00, '2027-12-31', 24, 5, 'g', 'Apply evenly to lips.', 25),
-    (2, 'Mascara', 1250.00, '2028-06-30', 6, 10, 'ml', 'Apply to eyelashes from roots to tips.', 15),
-    (3, 'Moisturizing Cream', 620.00, '2028-03-31', 12, 50, 'ml', 'Apply to clean facial skin.', 30),
-    (3, 'Facial Cleanser', 480.00, '2028-05-31', 12, 236, 'ml', 'Apply to wet skin and rinse with water.', 20),
-    (4, 'Shampoo', 350.00, '2028-08-31', 12, 250, 'ml', 'Apply to wet hair, massage and rinse.', 40),
-    (4, 'Hair Mask', 420.00, '2028-09-30', 12, 300, 'ml', 'Apply to washed hair and rinse after several minutes.', 18);
+   (1, 'Lipgloss', 450.00, '2027-12-31', 24, 5, 'g', 'Apply evenly to lips.', NULL, 25),
+    (2, 'Mascara', 1250.00, '2028-06-30', 6, 10, 'ml', 'Apply to eyelashes from roots to tips.', NULL, 15),
+    (3, 'Moisturizing Cream', 620.00, '2028-03-31', 12, 50, 'ml', 'Apply to clean facial skin.', 'Moisturizing', 30),
+    (3, 'Facial Cleanser', 480.00, '2028-05-31', 12, 236, 'ml', 'Apply to wet skin and rinse with water.', 'Cleansing', 20),
+    (4, 'Shampoo', 350.00, '2028-08-31', 12, 250, 'ml', 'Apply to wet hair, massage and rinse.', NULL, 40),
+    (4, 'Hair Mask', 420.00, '2028-09-30', 12, 300, 'ml', 'Apply to washed hair and rinse after several minutes.', NULL, 18),
+    (3, 'Gentle Cleansing Gel', 390.00, '2028-10-31', 12, 200, 'ml', 'Apply to damp facial skin and rinse with water.', 'Cleansing', 20),
+    (4, 'Micellar Water', 280.00, '2028-11-30', 12, 400, 'ml', 'Apply with a cotton pad to remove makeup and impurities.', 'Cleansing', 25),
+    (2, 'Hydrating Serum', 1250.00, '2028-09-30', 6, 30, 'ml', 'Apply a few drops to clean facial skin.', 'Moisturizing', 12),
+    (3, 'Daily Face Cream', 520.00, '2028-10-31', 12, 50, 'ml', 'Apply evenly to clean facial skin.', 'Moisturizing', 18),
+    (4, 'Nourishing Night Cream', 460.00, '2028-11-30', 12, 50, 'ml', 'Apply to facial skin before bedtime.', 'Moisturizing', 15),
+    (3, 'Acne Control Serum', 610.00, '2028-09-30', 6, 30, 'ml', 'Apply a thin layer to clean facial skin.', 'Acne care', 14),
+    (4, 'Spot Treatment Gel', 350.00, '2028-10-31', 6, 15, 'ml', 'Apply directly to problem areas.', 'Acne care', 20),
+    (2, 'Eye Repair Cream', 1450.00, '2028-09-30', 6, 15, 'ml', 'Gently apply around the eye area.', 'Eye care', 10),
+    (2, 'Anti-Age Serum', 1800.00, '2028-09-30', 6, 30, 'ml', 'Apply a few drops to clean facial skin.', 'Anti age care', 8),
+    (4, 'Firming Face Cream', 750.00, '2028-11-30', 12, 50, 'ml', 'Apply to face and neck.', 'Anti age care', 12);
 
 INSERT INTO customer (
     customer_first_name,
@@ -120,12 +131,22 @@ INSERT INTO product_category (
     category_id
 )
 VALUES
-    (1, 1), 
-    (2, 1), 
-    (3, 2), 
-    (4, 2), 
-    (5, 3), 
-    (6, 3); 
+    (1, 1),
+    (2, 1),
+    (3, 2),
+    (4, 2),
+    (5, 3),
+    (6, 3),
+    (7, 2),
+    (8, 2),
+    (9, 2),
+    (10, 2),
+    (11, 2),
+    (12, 2),
+    (13, 2),
+    (14, 2),
+    (15, 2),
+    (16, 2);
 
 INSERT INTO review (
     review_rating,

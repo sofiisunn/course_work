@@ -41,6 +41,7 @@ model product {
   product_volume_value       Int
   product_volume_unit        product_volume_unit
   product_application_method String?             @db.Text
+  product_care_type          product_care_type?
   product_stock_quantity     Int                 @default(0)
   order_item                 order_item[]
   brand                      brand               @relation(fields: [brand_id], references: [brand_id], onDelete: Restrict)
@@ -125,4 +126,12 @@ enum product_volume_unit {
   ml
   g
   pcs
+}
+
+enum product_care_type {
+  Cleansing
+  Moisturizing
+  Acne_Care @map("Acne care")
+  Eye_Care @map("Eye care")
+  Anti_Age_Care @map("Anti age care")
 }
