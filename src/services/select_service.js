@@ -1,7 +1,4 @@
-import {
-    getProductsByBrandFromDatabase,
-    getActiveCustomersFromDatabase
-} from "../repositories/select_repository.js";
+import {getProductsByBrandFromDatabase, getActiveCustomersFromDatabase, getSkincareProductsFromDatabase} from "../repositories/select_repository.js";
 
 export async function getProductsByBrand(brand_id, limit = 10, offset = 0) {
     // перевірка вхідних даних
@@ -28,4 +25,25 @@ export async function getActiveCustomers(limit = 10, offset = 0) {
     }
 
     return getActiveCustomersFromDatabase(limit, offset);
+}
+
+// отримання товарів для догляду за обличчям
+export async function getSkincareProducts(care_types) {
+    const allowedCareTypes = [
+        "Cleansing",
+        "Moisturizing",
+        "Acne care",
+        "Eye care",
+        "Anti age care"
+    ];
+
+    if (!Array.isArray(care_types) || care_types.length === 0) {
+        throw new Error("At least one care type must be selected");
+    }
+
+    if (!care_types.every(type => allowedCareTypes.includes(type))) {
+        throw new Error("Invalid care type");
+    }
+
+    return getSkincareProductsFromDatabase(care_types);
 }

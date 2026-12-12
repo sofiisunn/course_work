@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node --env-file=.env.test --test --test-concurrency=1",
     "db:check": "tsx src/check_connection.js",
-    "test:coverage": "c8 --reporter=text --reporter=html npm test"
+    "test:coverage": "c8 --reporter=text --reporter=html npm test",
+    "start": "node --env-file=.env src/server.js"
   },
   "repository": {
     "type": "git",

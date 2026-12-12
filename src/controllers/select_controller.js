@@ -1,4 +1,4 @@
-import {getProductsByBrand, getActiveCustomers} from "../services/select_service.js";
+import {getProductsByBrand, getActiveCustomers, getSkincareProducts} from "../services/select_service.js";
 
 // отримання товарів за брендом
 export async function getProductsByBrandController(req, res) {
@@ -22,6 +22,18 @@ export async function getActiveCustomersController(req, res) {
 
         const customers = await getActiveCustomers(limit, offset);
         res.status(200).json(customers);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+}
+
+// отримання товарів для догляду за обличчям
+export async function getSkincareProductsController(req, res) {
+    try {
+        const care_types = req.query.care_types?.split(",") ?? [];
+
+        const products = await getSkincareProducts(care_types);
+        res.status(200).json(products);
     } catch (error) {
         res.status(400).json({ error: error.message });
     }
